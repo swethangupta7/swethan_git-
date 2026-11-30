@@ -1,53 +1,133 @@
-# Start here: physical design in plain words
+# First words for the whole chip-design flow
 
-You do not need to know the vocabulary before you begin. Keep this page open next to the workbench. Follow the counter in order and look up each word as it appears.
+This page explains what happens from your circuit description to a checked layout. You can read it before opening the tools. You do not need previous chip-design experience.
 
-## What are we making?
+## What are we trying to make?
 
-**RTL** is a text description of what a circuit does. `counter4.v` describes four bits that count upward whenever the clock ticks.
+A digital chip is a set of small circuits that store values, change them, and communicate with one another.
 
-**Synthesis** turns that description into a list of small logic cells, such as gates and registers. A **register** remembers a value between clock ticks.
+**RTL** is a text description of what the circuit should do. The sample `counter4.v` describes a counter with four stored bits. Each time the clock ticks, it adds one. When reset is active, it goes back to zero.
 
-**Physical design** gives the cells real positions on a chip and draws metal connections between them. A **layout** is the resulting map of cells and wires. The saved **GDSII** file records the shapes used to draw that map.
+The chip-design flow turns the RTL description into a plan that can be drawn as real cells and wires. At the end, the layout file records shapes that can be manufactured using a particular process.
 
-## The seven stops
+## The whole flow in one picture
 
-1. **Synthesis.** Turn the RTL into library cells.
-2. **Floorplan.** Choose the chip area, rows, pins and power connections.
-3. **Placement.** Put the cells into legal positions on the rows.
-4. **Clock tree.** Connect the clock to registers through a planned set of buffers.
-5. **Routing.** Connect the signal pins with metal wires.
-6. **Timing.** Check that signals arrive in time.
-7. **Physical checks.** Check the drawn layout for shape-rule problems and compare its connections with the circuit description.
+```text
+Circuit description
+        ↓
+Choose logic cells
+        ↓
+Plan chip area and power
+        ↓
+Place cells
+        ↓
+Distribute the clock
+        ↓
+Connect signals with metal
+        ↓
+Check speed and electrical connections
+        ↓
+Save layout shapes
+```
 
-## Words you'll see on screen
+Each step uses information from the earlier steps. If a later check finds a problem, an engineer may change an earlier decision and run the affected steps again.
 
-**Die** means the rectangle for this piece of silicon. **Core** means the area where the regular logic cells go. In the example, the die measures 100 by 100 micrometres. A micrometre is written `µm`.
+## Stage 1: Synthesis
 
-**Cell** means one small building block, like a register or gate. The grey rectangles in the layout are cells. **Standard cell** means a cell chosen from the chip process library.
+**Idea:** Turn the text description of the circuit into a shopping list of small logic parts.
 
-**Row** means a horizontal line of legal places where cells can sit. The thin horizontal lines in the layout are rows.
+The chip maker provides a **cell library**. It is a catalog of pre-designed parts, such as AND gates, inverters, and registers. A **register** remembers a value. A **gate** performs a small logic operation.
 
-**Net** means one electrical connection in the circuit. **Wire** means the metal that makes a net physical. In the viewer, bright lines show routed signal wires.
+The synthesis tool reads the RTL and chooses a combination of library cells that performs the same function. The resulting list of cells and connections is called a **netlist**. The tool also estimates whether the circuit may be fast enough for the requested clock speed.
 
-**Clock** is the repeating signal that tells registers when to update. **Clock period** is how long one tick lasts. A smaller period asks the design to run faster.
+**What to notice:** `counter4.v` is the behavior. The mapped netlist is a cell-by-cell description of one implementation of that behavior.
 
-**Timing** means checking whether each signal reaches its destination before the next required moment. **Slack** is the extra time left over. Positive slack means time remains. Negative slack means that path missed its timing target.
+## Stage 2: Floorplan
 
-**DRC** means checking wire and cell shapes against the process drawing rules. **LVS** means checking that the layout's electrical connections match the circuit description. They check different things.
+**Idea:** Draw the available space and decide where the chip's large objects and interface pins belong.
 
-## Start your first run
+The **die** is the full rectangle for this piece of silicon. The **core** is an area inside it reserved for the regular logic cells. **Floorplanning** sets the boundaries, creates the lines where cells can later sit, places input and output pins, and plans where power and ground will travel.
 
-1. In the workbench, click **New run**.
-2. Leave the sample `counter4.v` loaded. The top name is `counter4`, and the clock port is `clk`.
-3. Choose **Guided** and click **Start synthesis**.
-4. Read the stage explanation. Click **Run next stage** to continue.
-5. At **Placement**, click a grey cell and read its name and library type.
-6. Open **Timing analyzer** after routing. Choose a path and read its slack. Positive slack has margin. Negative slack missed the target.
-7. In **Physical verification**, look for the DRC and LVS results.
+The sample counter has no memory macro. A **macro** is a large pre-designed object, such as a memory, that is handled as a fixed rectangle in the layout. A larger real design may have one or more macros. Engineers plan their position and the routing space around them before placing the regular logic cells.
 
-It is okay if these words do not stick after one run. The point of the exercise is to see what each step changes and connect the screen to the reports.
+**What to notice:** The floorplan is an empty chip outline with rows and pins. It sets up space for later steps.
 
-## Look up another word
+## Stage 3: Placement
 
-The [illustrated idea guide](beginner-guide.md) explains the die and core, rows, sites, utilization, routing layers, macros, and power grid. The [offline DEF and timing walkthrough](read-without-installing.md) shows how to read the files created by the example. The [glossary](glossary-and-quiz.md) has the more technical definitions.
+**Idea:** Find legal positions for all the small logic cells.
+
+The floorplan contains horizontal **rows** of legal cell locations. The placement tool chooses a spot for every register, gate and buffer. It tries to keep related cells close while preserving space for wires and timing improvements.
+
+**Utilization** describes how much of the placeable core area is occupied by cells under a particular tool's counting method. If there is little free space, wires may have to take longer paths. If there is lots of free space, the chip area may become larger than needed.
+
+**What to notice:** The grey rectangles are cells placed on rows. Open space between them leaves room for connections and later changes.
+
+## Stage 4: Clock tree
+
+**Idea:** Deliver the clock to all the registers.
+
+The clock is a repeating signal that tells registers when to update. A small circuit may have many registers spread across the chip. The clock-tree step builds branches from the clock input to the registers, adding **buffers** to strengthen the signal and control when it arrives.
+
+The clock signal cannot reach every register at precisely the same instant. **Skew** is the difference in arrival time between two clock destinations.
+
+**What to notice:** The tool adds clock-specific cells and wires. These are part of making the circuit work physically, even though they were not written in the RTL.
+
+## Stage 5: Signal routing
+
+**Idea:** Draw the connections between the placed cells using metal layers.
+
+When one cell needs to communicate with another, the router draws a conductive path through the layers of metal in the chip. A **net** is a logical electrical connection. A **wire** is the physical metal that connects that net. A **via** joins a wire on one layer to a wire on another.
+
+The router must avoid cell shapes, power wires, and other signals while following the manufacturing rules. A route may need to travel around an obstacle, much like a road detour.
+
+**What to notice:** Bright lines in the layout show signal routes. Grey cells show their physical endpoints.
+
+## Stage 6: Timing
+
+**Idea:** Check that information travels through the circuit quickly enough and does not arrive too soon.
+
+A **clock period** is the time between clock ticks. Asking for a shorter period means asking the circuit to run faster. A timing tool follows a signal from a starting register, through logic and wires, to a receiving register or output.
+
+**Setup** asks whether the signal arrives before the next clock event. **Hold** asks whether it stays steady long enough just after a clock event. **Slack** is the spare time for a particular check. Positive slack means the path has margin. Negative slack means it missed the target in that report.
+
+**What to notice:** Read the start and end of a path, its arrival time and its slack. The report shows where the tool measured the path and how much time was available.
+
+## Stage 7: Physical checks
+
+**Idea:** Check the drawing's shapes and connections before treating the layout as complete.
+
+**DRC**, or design-rule checking, checks whether the drawn shapes obey the spacing, width and other geometric rules supplied with the process. **LVS**, or layout-versus-schematic checking, compares the connections found in the physical layout with the connections in the circuit description.
+
+Passing one check does not automatically pass the other. A layout can have legal shapes but incorrect connections, or correct connections drawn with an illegal shape.
+
+**What to notice:** The report lists the checks that ran, what they found and whether the layout connectivity matched the design.
+
+## Words used throughout the flow
+
+| Word | Plain meaning |
+| --- | --- |
+| Cell | One small pre-designed circuit part, such as a gate or register. |
+| Cell library | Catalog describing available circuit parts and their behavior. |
+| Die | Full rectangle for the piece of silicon. |
+| Core | Area reserved for the main logic cells. |
+| Netlist | List of circuit parts and their electrical connections. |
+| Net | One logical electrical connection. |
+| Row | A horizontal line of legal positions for standard cells. |
+| Buffer | A cell that strengthens a signal or helps it reach several destinations. |
+| Clock | Repeating timing signal that coordinates registers. |
+| Slack | Extra time left for a timing check. |
+| DRC | Check of physical shapes against manufacturing rules. |
+| LVS | Check that the layout connections match the circuit description. |
+| GDSII | File containing the final layout geometry. |
+
+## Try the flow
+
+1. Open the local workbench and keep the sample `counter4.v` loaded.
+2. Click **New run**, select **Guided**, and click **Start synthesis**.
+3. Read about the stage you are on, then click **Run next stage** to continue.
+4. At placement, click a cell and read its name and type.
+5. At routing, switch between the layout checkpoints to watch cells and wires appear.
+6. At timing, select a path and read its slack. Notice the difference between setup and hold.
+7. At physical verification, find the DRC and LVS results.
+
+The [DEF and report walkthrough](read-without-installing.md) explains the files from a completed run. The [beginner concepts guide](beginner-guide.md) covers utilization, tracks, macros, power grids and other details. The [glossary and quiz](glossary-and-quiz.md) is useful after you have seen each stage once.
