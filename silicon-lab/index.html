@@ -10,7 +10,7 @@ header{background:#e9e9e9;color:#151515;border-bottom:1px solid #aaa;padding:7px
 <nav aria-label="Flow shortcuts" id="menus"></nav>
 <main><section class="panel"><div class="bar"><span id="viewTitle"></span><span class="tools"><button id="minus" aria-label="Zoom out">−</button> <button id="fit">Fit</button> <button id="plus" aria-label="Zoom in">+</button></span></div><div class="workarea"><div class="rail" aria-label="Layout tools"><button id="pick" title="Inspect layout" aria-label="Inspect layout">⌖</button><button id="inc" title="Zoom in" aria-label="Increase layout magnification">⊕</button><button id="dec" title="Zoom out" aria-label="Decrease layout magnification">⊖</button><button id="frame" title="Fit design" aria-label="Fit design to window">⊡</button><button id="rows" title="Toggle placement rows" aria-label="Show placement rows" aria-pressed="true">▤</button></div><div class="drawing"><small id="viewMode"></small><svg id="view" role="img" aria-label="Counter design visualization"></svg></div></div><div class="foot"><span id="objects"></span><span id="scale"></span></div><div class="guide"><small id="step"></small><h1 id="title"></h1><p id="hint"></p><div class="launch"><button class="primary" id="run"></button><button id="start">Start from RTL</button><button id="checkpoint">Open floorplan checkpoint</button></div></div></section>
 <section class="aside"><section class="panel"><div class="bar">Project files <small>counter4</small></div><div class="tabs" id="tabs"></div><pre id="script"></pre><div class="settings"><label>Clock period (ns) <input id="period" type="number" min="0.1" max="20" step="0.1" value="2"></label><label>Core utilization (%) <input id="util" type="number" min="30" max="85" value="60"></label><button id="apply">Apply</button></div></section>
-<section class="panel console"><div class="bar" style="color:#222">Command console <small>practice shell</small></div><pre role="log" id="history"></pre><form id="shell"><label for="cmd" id="prompt"></label><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type a command"><button>Enter</button></form></section><section class="panel"><details><summary>Lab notes &amp; command reference</summary><p>Run the displayed commands in order, or use the lesson button. Menu shortcuts show the command for each operation. Type help to list commands. Zoom and Fit change the layout view.</p><p>Compare a 2 ns clock with a 1 ns clock after routing. Setup slack is the required arrival time minus the modeled arrival time. A negative result means the modeled path misses the clock constraint.</p><p>This independent teaching simulator uses a fixed design, a small command subset and illustrative geometry and delays. Real Cadence sessions also require technology libraries, tool setup and detailed verification.</p></details></section></section></main>
+<section class="panel console"><div class="bar" style="color:#222">Command console <small>practice shell</small></div><pre role="log" id="history"></pre><form id="shell"><label for="cmd" id="prompt"></label><input id="cmd" autocomplete="off" spellcheck="false" placeholder="Type a command"><button>Enter</button></form></section><section class="panel"><details><summary>Follow the university guides</summary><p>For the full exercise, select Start from RTL. Follow the mapped netlist and clock constraint into the layout workspace. <a href="https://ece.osu.edu/mixed-signal-integrated-circuits-and-systems-lab">Ohio State digital flow</a></p><p>Try two clock periods and compare the timing reports. <a href="https://github.com/Centre-for-Hardware-Security/tutorial_genus">Genus synthesis exercises</a></p><p>At the floorplan checkpoint, run the power operations one at a time. Locate the rings, straps and row rails. Compare placement and routing with the tutorial script. <a href="https://github.com/Centre-for-Hardware-Security/tutorial_innovus">Innovus walkthrough</a></p><p>Compare the floorplan, power and filler steps with the screenshots in sections 3–7. <a href="https://s2.smu.edu/~manikas/CAD_Tools/CPR/lib/Innovus_PR_Tutorial2019Feb.pdf">SMU Innovus 16.2 tutorial (PDF)</a></p><p>The practice shell accepts the displayed spellings. It preloads libraries, technology parameters and command options. Guide versions differ in menus and Tcl syntax.</p></details><details><summary>Lab notes &amp; command reference</summary><p>Run the displayed commands in order, or use the lesson button. Menu shortcuts show the command for each operation. Type help to list commands. Zoom and Fit change the layout view.</p><p>Compare a 2 ns clock with a 1 ns clock after routing. Setup slack is the required arrival time minus the modeled arrival time. A negative result means the modeled path misses the clock constraint.</p><p>This independent teaching simulator uses a fixed design, a small command subset and illustrative geometry and delays. Real Cadence sessions also require technology libraries, tool setup and detailed verification.</p></details></section></section></main>
 <footer>Independent training simulator · Genus synthesis and Innovus implementation workflow</footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -21,15 +21,36 @@ const flow=[
 ['Generic synthesis','syn_generic','Turn the increment and reset operations into generic logic.'],
 ['Technology mapping','syn_map','Map the logic to the practice library of flip-flops and gates.'],
 ['Optimize netlist','syn_opt','Finish synthesis and prepare the mapped design for physical implementation.'],
+['Report mapped area','report_area','Read the cell count and total cell area. Compare this with the larger core area needed for placement.'],
+['Export mapped netlist','write_hdl > counter4_mapped.v','Write the cell instances and their connections. Inspect counter4_mapped.v to see where the four state bits live.'],
+['Export constraints','write_sdc > counter4_impl.sdc','Pass the clock constraint to implementation together with the mapped netlist.'],
 ['Import design','init_design','Load the mapped design into the layout workspace. The teaching project supplies the library and pin setup.'],
-['Create floorplan','floorplan','Size the core from the target utilization and create placement rows. Look for the parallel lines inside the core.'],
-['Build power grid','power_grid','Add supply rings and vertical straps. These carry power across the core.'],
-['Place cells','place_design','Place the mapped cells on legal rows. The four outlined register cells hold the count.'],
+['Create floorplan','floorPlan','The lab supplies the floorPlan arguments from Core utilization. Size the core from the target utilization and create placement rows. Look for the parallel lines inside the core.'],
+['Connect power nets','globalNetConnect','Associate cell power and ground pins with VDD and VSS. The lab supplies the net-selection options.'],
+['Add power rings','addRing','Create two continuous paths around the core for VDD and VSS. The lab supplies the layer and width options.'],
+['Add power stripes','addStripe','Bring supplies into the core with vertical straps. The lab supplies the spacing options.'],
+['Connect row rails','sroute','Connect the row supply rails to the power network. Inspect the horizontal rails before placing the cells.'],
+['Place cells','place_opt_design','Place the mapped cells on legal rows. The four outlined register cells hold the count.'],
 ['Clock tree synthesis','ccopt_design','Connect the clock source to the four register sinks through a simplified balanced tree.'],
-['Route signals','route_design','Add signal wires between the placed cells. The dashed paths represent illustrative signal routes.'],
+['Route signals','routeDesign','Add signal wires between the placed cells. The dashed paths represent illustrative signal routes.'],
+['Insert filler cells','addFiller','Fill selected gaps between active cells to illustrate well and rail continuity. Fillers carry no counter logic. The lab supplies the filler master.'],
 ['Inspect timing','report_timing','Check the modeled register-to-register setup path against your clock period.']
 ];
-let stage=8,period=2,util=60,zoom=1,tab=2,showRows=true,inspect=false;
+function after(command){return flow.findIndex(s=>s[1]===command)+1}
+let stage=after("floorPlan"),period=2,util=60,zoom=1,tab=2,showRows=true,inspect=false;
+const mapped=[
+'// Fixed teaching library, positional pins',
+'module counter4(input clk,rst, output [3:0] q);',
+'  wire [3:0] inc,d; wire c2,c3,en,ck;',
+'  BUF u_clk(ck,clk); INV u_en(en,rst);',
+'  INV u_i0(inc[0],q[0]);',
+'  AND2 u_c2(c2,q[0],q[1]);',
+'  AND2 u_c3(c3,c2,q[2]);',
+'  XOR2 u_i1(inc[1],q[1],q[0]);',
+'  XOR2 u_i2(inc[2],q[2],c2);',
+'  XOR2 u_i3(inc[3],q[3],c3);',
+...Array.from({length:4},(_,i)=>'  AND2 mask'+i+'(d['+i+'],inc['+i+'],en);\n  DFF reg'+i+'(q['+i+'],d['+i+'],ck);'),
+'endmodule'].join('\n');
 const rtl="module counter4(input clk, input rst,\n                output reg [3:0] q);\n  always @(posedge clk) begin\n    if (rst) q <= 4'b0000;\n    else     q <= q + 1'b1;\n  end\nendmodule";
 function log(s){$('history').textContent+=s+'\n';$('history').scrollTop=$('history').scrollHeight}
 function draw(){
@@ -37,32 +58,40 @@ const v=$('view'),width=640/zoom,height=360/zoom;v.setAttribute('viewBox',[(640-
 let parts=[];function rect(x,y,w,h,stroke='#ddd',fill='none'){parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" stroke="'+stroke+'" fill="'+fill+'"/>')}
 function line(x,y,X,Y,color='#aaa',dash=''){parts.push('<path d="M'+x+' '+y+' L'+X+' '+Y+'" fill="none" stroke="'+color+'" stroke-dasharray="'+dash+'"/>')}
 function label(x,y,s){parts.push('<text x="'+x+'" y="'+y+'" fill="#eee" font-family="monospace" font-size="12">'+s+'</text>')}
-if(stage<7){label(32,42,stage===0?'SOURCE PREVIEW  /  counter4':'LOGICAL VIEW  /  counter4');const names=stage<4?['q[3:0]','+ 1','reset mux','register']:['Q[3:0]','XOR / AND','MUX × 4','DFF × 4'];names.forEach((s,i)=>{let x=26+151*i;rect(x,145,124,54);label(x+12,177,s);if(i<3)line(x+124,172,x+151,172)});line(542,199,542,239);line(542,239,88,239);line(88,239,88,199);label(260,259,'feedback');}
-else if(stage===7){label(165,180,'Design loaded. Create the floorplan.')}
+if(stage<after('init_design')){label(32,42,stage===0?'SOURCE PREVIEW  /  counter4':'LOGICAL VIEW  /  counter4');const names=stage<4?['q[3:0]','+ 1','reset mux','register']:['Q[3:0]','XOR / AND','MUX × 4','DFF × 4'];names.forEach((s,i)=>{let x=26+151*i;rect(x,145,124,54);label(x+12,177,s);if(i<3)line(x+124,172,x+151,172)});line(542,199,542,239);line(542,239,88,239);line(88,239,88,199);label(260,259,'feedback');}
+else if(stage===after('init_design')){label(165,180,'Design loaded. Create the floorplan.')}
 else{const w=410*Math.sqrt(60/util),h=w*.57,x=(640-w)/2,y=(360-h)/2;rect(x-10,y-10,w+20,h+20,'#888');rect(x,y,w,h);
 if(showRows)for(let r=1;r<16;r++)line(x,y+h*r/16,x+w,y+h*r/16,'#555');
-if(stage>=9){rect(x-5,y-5,w+10,h+10);for(let i=1;i<5;i++){let a=x+i*w/5;rect(a,y,3,h,'#999','#666')}}
+if(stage>=after('addRing')){rect(x-6,y-6,w+12,h+12);rect(x-3,y-3,w+6,h+6)}
+if(stage>=after('sroute'))for(let i=1;i<16;i+=2)line(x,y+h*i/16,x+w,y+h*i/16,'#888','6 2');
+if(stage>=after('addStripe')){for(let i=1;i<5;i++){let a=x+i*w/5;rect(a,y,3,h,'#999','#666')}}
 const pts=Array.from({length:16},(_,i)=>[x+(.08+(i%4)*.225)*w,y+(2+Math.floor(i/4)*3)*h/16]);
-if(stage>=10)pts.forEach(([a,b],i)=>{rect(a,b,24,h/16,'#ddd',i%4===0?'#222':'#777');if(i%4===0)rect(a+3,b+2,18,h/16-4)});
-if(stage>=11){const mid=x+w*.045;line(x-22,y+h/2,mid,y+h/2,'white');line(mid,pts[0][1],mid,pts[12][1],'white');pts.filter((_,i)=>i%4===0).forEach(([a,b])=>line(mid,b,a,b,'white'))}
-if(stage>=12)pts.slice(1).forEach(([a,b],i)=>{const [c,d]=pts[i];line(c+12,d+3,a+12,d+3,'white','4 2');line(a+12,d+3,a+12,b+3,'white','4 2')});label(x,y-17,'counter4 / core');}
+if(stage>=after('place_opt_design'))pts.forEach(([a,b],i)=>{rect(a,b,24,h/16,'#ddd',i%4===0?'#222':'#777');if(i%4===0)rect(a+3,b+2,18,h/16-4)});
+if(stage>=after('addFiller'))pts.forEach(([a,b])=>rect(a+24,b,5,h/16,'#aaa','#444'));
+if(stage>=after('ccopt_design')){const mid=x+w*.045;line(x-22,y+h/2,mid,y+h/2,'white');line(mid,pts[0][1],mid,pts[12][1],'white');pts.filter((_,i)=>i%4===0).forEach(([a,b])=>line(mid,b,a,b,'white'))}
+if(stage>=after('routeDesign'))pts.slice(1).forEach(([a,b],i)=>{const [c,d]=pts[i];line(c+12,d+3,a+12,d+3,'white','4 2');line(a+12,d+3,a+12,b+3,'white','4 2')});label(x,y-17,'counter4 / core');}
 v.innerHTML=parts.join('');
 }
 function render(){
-const f=flow[stage];$('step').textContent=f?'LESSON '+(stage+1)+' / '+flow.length:'LAB COMPLETE';$('title').textContent=f?f[0]:'Compare two clock periods';$('hint').textContent=f?f[2]:'Change the clock period to 1 ns, apply it, and rerun the flow. Compare the final slack with your first result in the console.';$('run').textContent=f?'Run '+f[1]:'Restart lab';$('viewTitle').textContent=stage<7?'Schematic · counter4':'Layout · counter4';$('viewMode').textContent=stage<7?'LOGIC WORKSPACE':'IMPLEMENTATION WORKSPACE';$('prompt').textContent=stage<6?'genus>':'innovus>';$('scale').textContent=Math.round(zoom*100)+'%';$('objects').textContent=stage>=10?'16 illustrative cells':stage>=8?'16 placement rows':'Top module · counter4';$('script').textContent=[rtl,'create_clock -name clk -period '+period+' [get_ports clk]',flow.map((s,i)=>(i===stage?'> ':'  ')+s[1]).join('\n')][tab];Array.from($('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));if(tab===2){const pane=$('script');pane.scrollTop=Math.max(0,(stage-3)*20)}draw()}
-function timing(){const arrival=1.18+(stage>=12?.23:0)+Math.max(0,util-60)*.009;log('Setup path    q[0]/Q → increment logic → q[3]/D\nRequired      '+period.toFixed(2)+' ns\nArrival       '+arrival.toFixed(2)+' ns (teaching model)\nSetup slack   '+(period-arrival).toFixed(2)+' ns   '+(period>=arrival?'MET':'VIOLATED'))}
-function execute(raw){const c=raw.trim().replace(/\s+/g,' ');if(!c)return;log($('prompt').textContent+' '+c);if(c==='help')log(flow.map(s=>s[1]).join('\n'));else if(c==='report_timing'&&stage===flow.length)timing();else if(flow[stage]?.[1]===c){stage++;log('Completed · '+flow[stage-1][0]);if(stage===flow.length)timing()}else log((flow.some(s=>s[1]===c)?'Stage out of order. ':'Unsupported practice command. ')+(flow[stage]?'Next command: '+flow[stage][1]:'Use Restart lab to run again.'));render()}
+const f=flow[stage];$('step').textContent=f?'LESSON '+(stage+1)+' / '+flow.length:'LAB COMPLETE';$('title').textContent=f?f[0]:'Compare two clock periods';$('hint').textContent=f?f[2]:'Change the clock period to 1 ns, apply it, and rerun the flow. Compare the final slack with your first result in the console.';$('run').textContent=f?'Run '+f[1]:'Restart lab';$('viewTitle').textContent=stage<after('init_design')?'Schematic · counter4':'Layout · counter4';$('viewMode').textContent=stage<after('init_design')?'LOGIC WORKSPACE':'IMPLEMENTATION WORKSPACE';$('prompt').textContent=stage<after('write_sdc > counter4_impl.sdc')?'genus>':'innovus>';$('scale').textContent=Math.round(zoom*100)+'%';$('objects').textContent=stage>=after('place_opt_design')?'16 illustrative cells':stage>=after('floorPlan')?'16 placement rows':'Top module · counter4';$('script').textContent=[rtl,'create_clock -name clk -period '+period+' [get_ports clk]',flow.map((s,i)=>(i===stage?'> ':'  ')+s[1]).join('\n'),stage>=after('write_hdl > counter4_mapped.v')?mapped:'Run write_hdl after synthesis to create the mapped netlist.',stage>=after('write_sdc > counter4_impl.sdc')?'# Exported implementation constraint\ncreate_clock -name clk -period '+period+' [get_ports clk]':'Run write_sdc after exporting the netlist.'][tab];Array.from($('tabs').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));if(tab===2){const pane=$('script');pane.scrollTop=Math.max(0,(stage-3)*20)}draw()}
+function timing(){const arrival=1.18+(stage>=after('routeDesign')?.23:0)+Math.max(0,util-60)*.009;log('Setup path    q[0]/Q → increment logic → q[3]/D\nRequired      '+period.toFixed(2)+' ns\nArrival       '+arrival.toFixed(2)+' ns (teaching model)\nSetup slack   '+(period-arrival).toFixed(2)+' ns   '+(period>=arrival?'MET':'VIOLATED'))}
+function execute(raw){const c=raw.trim().replace(/\s+/g,' ');if(!c)return;log($('prompt').textContent+' '+c);if(c==='help')log(flow.map(s=>s[1]).join('\n'));else if(c==='report_timing'&&stage>=after('syn_map')&&flow[stage]?.[1]!==c)timing();else if(flow[stage]?.[1]===c){stage++;log('Completed · '+flow[stage-1][0]);if(c==='report_area')log('Teaching library · 4 DFF × 4 + 3 XOR2 × 2 + 6 AND2 × 1 + 2 INV × 1 + 1 BUF × 1 = 31 area units across 16 instances.');
+if(c==='write_hdl > counter4_mapped.v')tab=3;
+if(c==='write_sdc > counter4_impl.sdc')tab=4;
+if(c==='init_design')log('Imported counter4_mapped.v and counter4_impl.sdc. The mock Liberty view supplies cell functions and delays. The mock LEF view supplies cell footprints, pins and routing layers.');
+if(c==='globalNetConnect')log('Power pins → VDD; ground pins → VSS.');
+if(stage===flow.length)timing()}else log((flow.some(s=>s[1]===c)?'Stage out of order. ':'Unsupported practice command. ')+(flow[stage]?'Next command: '+flow[stage][1]:'Use Restart lab to run again.'));render()}
 $('run').onclick=()=>{if(stage===flow.length){stage=0;log('Started a new run.');render()}else execute(flow[stage][1])};
 $('shell').onsubmit=e=>{e.preventDefault();execute($('cmd').value);$('cmd').value=''};
-$('apply').onclick=()=>{const p=$('period'),u=$('util');if(!p.value||!u.value||!p.reportValidity()||!u.reportValidity())return;const reset=p.valueAsNumber!==period?2:u.valueAsNumber!==util?7:stage;period=p.valueAsNumber;util=u.valueAsNumber;stage=Math.min(stage,reset);log('Settings applied · clock '+period+' ns, utilization '+util+'%. Continue from '+(flow[stage]?.[0]||'timing review')+'.');render()};
-['counter4.v','counter4.sdc','Flow script'].forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{tab=i;render()};$('tabs').append(b)});
-[['Synthesis',0],['Design',6],['Floorplan',7],['Power',8],['Place',9],['Clock',10],['Route',11],['Timing',12]].forEach(([s,i])=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{let k=i===0&&stage<6?stage:i;$('cmd').value=flow[k][1];log(flow[k][0]+' · '+flow[k][2]);$('cmd').focus()};$('menus').append(b)});
+$('apply').onclick=()=>{const p=$('period'),u=$('util');if(!p.value||!u.value||!p.reportValidity()||!u.reportValidity())return;const reset=p.valueAsNumber!==period?2:u.valueAsNumber!==util?after('init_design'):stage;period=p.valueAsNumber;util=u.valueAsNumber;stage=Math.min(stage,reset);log('Settings applied · clock '+period+' ns, utilization '+util+'%. Continue from '+(flow[stage]?.[0]||'timing review')+'.');render()};
+['counter4.v','counter4.sdc','Flow script','counter4_mapped.v','counter4_impl.sdc'].forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{tab=i;render()};$('tabs').append(b)});
+[['Synthesis',0],['Design',after('init_design')-1],['Floorplan',after('floorPlan')-1],['Power',after('globalNetConnect')-1],['Place',after('place_opt_design')-1],['Clock',after('ccopt_design')-1],['Route',after('routeDesign')-1],['Timing',after('report_timing')-1]].forEach(([s,i])=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{let k=(i===0&&stage<after('write_sdc > counter4_impl.sdc'))||(s==='Power'&&stage>=i&&stage<after('sroute'))?stage:i;$('cmd').value=flow[k][1];log(flow[k][0]+' · '+flow[k][2]);$('cmd').focus()};$('menus').append(b)});
 $('plus').onclick=()=>{zoom=Math.min(2,zoom+.25);render()};$('minus').onclick=()=>{zoom=Math.max(.5,zoom-.25);render()};$('fit').onclick=()=>{zoom=1;render()};
 function openLesson(next){stage=next;zoom=1;tab=next===0?0:2;showRows=true;$('rows').setAttribute('aria-pressed',true);log(next===0?'New synthesis lesson. Read counter4.v to begin.':'Floorplan checkpoint loaded. Synthesis, import and floorplanning are complete. The thin horizontal lines mark placement rows.');render()}
-$('start').onclick=()=>openLesson(0);$('checkpoint').onclick=()=>openLesson(8);
+$('start').onclick=()=>openLesson(0);$('checkpoint').onclick=()=>openLesson(after('floorPlan'));
 $('inc').onclick=$('plus').onclick;$('dec').onclick=$('minus').onclick;$('frame').onclick=$('fit').onclick;
 $('rows').onclick=()=>{showRows=!showRows;$('rows').setAttribute('aria-pressed',showRows);draw()};
 $('pick').onclick=()=>{inspect=!inspect;$('pick').setAttribute('aria-pressed',inspect);$('view').classList.toggle('inspect',inspect);if(inspect)log('Inspect active. Click the layout to read its coordinates.')};
 $('view').onclick=e=>{if(!inspect)return;const svg=$('view'),point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const local=point.matrixTransform(svg.getScreenCTM().inverse());log('View coordinates ('+local.x.toFixed(1)+', '+local.y.toFixed(1)+') · '+(e.target.tagName==='rect'?'boundary or cell':e.target.tagName==='path'?'line segment':'workspace'))};
-openLesson(8);
+openLesson(after('floorPlan'));
 </script></html>
