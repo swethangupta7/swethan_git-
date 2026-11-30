@@ -10,6 +10,8 @@ Start with the checked-in [counter output](live/example-output/). Open [counter4
 
 ## Quick start
 
+If the words in this README are new, begin with the [plain-language first page](docs/first-words.md). It explains the flow and gives you a simple first run.
+
 Requirements are Linux x86-64, Python 3.10 or newer, Docker with permission to run containers, and a local SKY130A PDK at `~/.ciel/sky130A`. On this machine, Docker has the pinned OpenLane image and the PDK is already installed. The engine uses the OpenLane image tag pinned in [live/server.py](live/server.py), runs the container without network access, and binds the workbench only to `127.0.0.1`.
 
 1. Open a terminal in `live/`.

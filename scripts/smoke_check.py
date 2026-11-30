@@ -13,7 +13,7 @@ required = [
     "live/workbench.html", "live/checkpoints.tcl", "live/counter4.v",
     "live/example-output/counter4.def", "live/example-output/counter4.gds",
     "live/example-output/timing.rpt", "live/example-output/manufacturability.rpt",
-    "docs/beginner-guide.md", "docs/read-without-installing.md",
+    "docs/first-words.md", "docs/beginner-guide.md", "docs/read-without-installing.md",
     "docs/tool-mapping.md", "docs/debug-exercises.md", "docs/glossary-and-quiz.md",
     "docs/projects/sky130-sram.md", "docs/projects/close-a-block.md",
 ]

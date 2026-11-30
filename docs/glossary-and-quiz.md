@@ -1,5 +1,7 @@
 # Glossary and quiz
 
+If these terms are new, begin with [Start here: physical design in plain words](first-words.md). It explains the flow before this technical glossary.
+
 ## Glossary
 
 | Term | Meaning |
